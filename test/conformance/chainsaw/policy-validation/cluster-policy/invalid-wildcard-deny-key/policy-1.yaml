@@ -1,0 +1,20 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: deny
+spec:
+  background: false
+  rules:
+  - name: test-rule
+    match:
+      any:
+      - resources:
+          kinds:
+          - "*"
+    validate:
+      message: "test"
+      deny:
+        conditions:
+        - key: 123
+          operator: Equals
+          value: "x"

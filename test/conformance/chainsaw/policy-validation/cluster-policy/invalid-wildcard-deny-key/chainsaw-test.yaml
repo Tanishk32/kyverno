@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kyverno/chainsaw/main/.schemas/json/test-chainsaw-v1alpha1.json
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: invalid-wildcard-deny-key
+spec:
+  concurrent: false
+  steps:
+  - name: Apply the policy
+    try:
+    - script:
+        content: kubectl apply -f policy-1.yaml
+        check:
+          ($error != null): true
+          # This check ensures the contents of stderr are exactly as shown.
+          (trim_space($stderr)): |-
+            Warning: ClusterPolicy (kyverno.io) is deprecated and will be removed in a future release; migrate to ValidatingPolicy, MutatingPolicy, GeneratingPolicy or ImageValidatingPolicy (policies.kyverno.io), see https://kyverno.io/docs/guides/migration-to-cel/
+            Error from server: error when creating "policy-1.yaml": admission webhook "validate-policy.kyverno.svc" denied the request: path: spec.rules[0].match.any[0].kinds: 'key' found to be of the type int64. The provided key is expected to be a string

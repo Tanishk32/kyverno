@@ -1132,6 +1132,56 @@ func Test_Wildcards_Kind(t *testing.T) {
 	assert.NotNil(t, err)
 }
 
+// See #16984 - a non-string deny condition key used to panic instead of failing validation.
+func Test_Validate_Wildcard_DenyConditionNonStringKey(t *testing.T) {
+	rawPolicy := []byte(`
+	{
+		"apiVersion": "kyverno.io/v1",
+		"kind": "ClusterPolicy",
+		"metadata": {
+		  "name": "test-wildcard-deny-panic"
+		},
+		"spec": {
+		  "background": false,
+		  "rules": [
+			{
+			  "name": "test-rule",
+			  "match": {
+				"any": [
+				  {
+					"resources": {
+					  "kinds": ["*"]
+					}
+				  }
+				]
+			  },
+			  "validate": {
+				"message": "test",
+				"deny": {
+				  "conditions": [
+					{
+					  "key": 123,
+					  "operator": "Equals",
+					  "value": "x"
+					}
+				  ]
+				}
+			  }
+			}
+		  ]
+		}
+	  }
+	`)
+
+	var policy *kyverno.ClusterPolicy
+	err := json.Unmarshal(rawPolicy, &policy)
+	assert.Nil(t, err)
+
+	_, err = Validate(policy, nil, nil, true, "", "")
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "expected to be a string")
+}
+
 func Test_Namespced_Policy(t *testing.T) {
 	rawPolicy := []byte(`
 	{
